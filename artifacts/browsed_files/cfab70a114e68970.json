@@ -1,0 +1,18 @@
+[
+  {
+    "name": "uv.config.js",
+    "path": "public/uv/uv.config.js",
+    "sha": "1bed50a52b79c8a9fb3d4509472b9d13ff1836cf",
+    "size": 320,
+    "url": "https://api.github.com/repos/titaniumnetwork-dev/Ultraviolet-App/contents/public/uv/uv.config.js?ref=main",
+    "html_url": "https://github.com/titaniumnetwork-dev/Ultraviolet-App/blob/main/public/uv/uv.config.js",
+    "git_url": "https://api.github.com/repos/titaniumnetwork-dev/Ultraviolet-App/git/blobs/1bed50a52b79c8a9fb3d4509472b9d13ff1836cf",
+    "download_url": "https://raw.githubusercontent.com/titaniumnetwork-dev/Ultraviolet-App/main/public/uv/uv.config.js",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/titaniumnetwork-dev/Ultraviolet-App/contents/public/uv/uv.config.js?ref=main",
+      "git": "https://api.github.com/repos/titaniumnetwork-dev/Ultraviolet-App/git/blobs/1bed50a52b79c8a9fb3d4509472b9d13ff1836cf",
+      "html": "https://github.com/titaniumnetwork-dev/Ultraviolet-App/blob/main/public/uv/uv.config.js"
+    }
+  }
+]
