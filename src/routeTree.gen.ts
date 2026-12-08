@@ -10,14 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NinjalearningRouteImport } from './routes/ninjalearning'
 import { Route as ApiFileRouteImport } from './routes/api/file'
 import { Route as ApiFrameRouteImport } from './routes/api/frame'
 import { Route as ApiHlsRouteImport } from './routes/api/hls'
 import { Route as ApiMediaRouteImport } from './routes/api/media'
+import { Route as ClassNinjalearningRouteImport } from './routes/class.ninjalearning'
+import { Route as LearnNinjalearningHubRouteImport } from './routes/learn.ninjalearning.hub'
+import { Route as SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRouteImport } from './routes/schoolpages[.]dev[.]ninjalearning/dashboard/svg-ninja'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NinjalearningRoute = NinjalearningRouteImport.update({
+  id: '/ninjalearning',
+  path: '/ninjalearning',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFileRoute = ApiFileRouteImport.update({
@@ -40,43 +49,103 @@ const ApiMediaRoute = ApiMediaRouteImport.update({
   path: '/api/media',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClassNinjalearningRoute = ClassNinjalearningRouteImport.update({
+  id: '/class/ninjalearning',
+  path: '/class/ninjalearning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnNinjalearningHubRoute = LearnNinjalearningHubRouteImport.update({
+  id: '/learn/ninjalearning/hub',
+  path: '/learn/ninjalearning/hub',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute =
+  SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRouteImport.update({
+    id: '/schoolpages.dev.ninjalearning/dashboard/svg-ninja',
+    path: '/schoolpages.dev.ninjalearning/dashboard/svg-ninja',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ninjalearning': typeof NinjalearningRoute
   '/api/file': typeof ApiFileRoute
   '/api/frame': typeof ApiFrameRoute
   '/api/hls': typeof ApiHlsRoute
   '/api/media': typeof ApiMediaRoute
+  '/class/ninjalearning': typeof ClassNinjalearningRoute
+  '/learn/ninjalearning/hub': typeof LearnNinjalearningHubRoute
+  '/schoolpages.dev.ninjalearning/dashboard/svg-ninja': typeof SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ninjalearning': typeof NinjalearningRoute
   '/api/file': typeof ApiFileRoute
   '/api/frame': typeof ApiFrameRoute
   '/api/hls': typeof ApiHlsRoute
   '/api/media': typeof ApiMediaRoute
+  '/class/ninjalearning': typeof ClassNinjalearningRoute
+  '/learn/ninjalearning/hub': typeof LearnNinjalearningHubRoute
+  '/schoolpages.dev.ninjalearning/dashboard/svg-ninja': typeof SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ninjalearning': typeof NinjalearningRoute
   '/api/file': typeof ApiFileRoute
   '/api/frame': typeof ApiFrameRoute
   '/api/hls': typeof ApiHlsRoute
   '/api/media': typeof ApiMediaRoute
+  '/class/ninjalearning': typeof ClassNinjalearningRoute
+  '/learn/ninjalearning/hub': typeof LearnNinjalearningHubRoute
+  '/schoolpages.dev.ninjalearning/dashboard/svg-ninja': typeof SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/file' | '/api/frame' | '/api/hls' | '/api/media'
+  fullPaths:
+    | '/'
+    | '/ninjalearning'
+    | '/api/file'
+    | '/api/frame'
+    | '/api/hls'
+    | '/api/media'
+    | '/class/ninjalearning'
+    | '/learn/ninjalearning/hub'
+    | '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/file' | '/api/frame' | '/api/hls' | '/api/media'
-  id: '__root__' | '/' | '/api/file' | '/api/frame' | '/api/hls' | '/api/media'
+  to:
+    | '/'
+    | '/ninjalearning'
+    | '/api/file'
+    | '/api/frame'
+    | '/api/hls'
+    | '/api/media'
+    | '/class/ninjalearning'
+    | '/learn/ninjalearning/hub'
+    | '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
+  id:
+    | '__root__'
+    | '/'
+    | '/ninjalearning'
+    | '/api/file'
+    | '/api/frame'
+    | '/api/hls'
+    | '/api/media'
+    | '/class/ninjalearning'
+    | '/learn/ninjalearning/hub'
+    | '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  NinjalearningRoute: typeof NinjalearningRoute
   ApiFileRoute: typeof ApiFileRoute
   ApiFrameRoute: typeof ApiFrameRoute
   ApiHlsRoute: typeof ApiHlsRoute
   ApiMediaRoute: typeof ApiMediaRoute
+  ClassNinjalearningRoute: typeof ClassNinjalearningRoute
+  LearnNinjalearningHubRoute: typeof LearnNinjalearningHubRoute
+  SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute: typeof SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ninjalearning': {
+      id: '/ninjalearning'
+      path: '/ninjalearning'
+      fullPath: '/ninjalearning'
+      preLoaderRoute: typeof NinjalearningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/file': {
@@ -116,15 +192,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/class/ninjalearning': {
+      id: '/class/ninjalearning'
+      path: '/class/ninjalearning'
+      fullPath: '/class/ninjalearning'
+      preLoaderRoute: typeof ClassNinjalearningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/ninjalearning/hub': {
+      id: '/learn/ninjalearning/hub'
+      path: '/learn/ninjalearning/hub'
+      fullPath: '/learn/ninjalearning/hub'
+      preLoaderRoute: typeof LearnNinjalearningHubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schoolpages.dev.ninjalearning/dashboard/svg-ninja': {
+      id: '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
+      path: '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
+      fullPath: '/schoolpages.dev.ninjalearning/dashboard/svg-ninja'
+      preLoaderRoute: typeof SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  NinjalearningRoute: NinjalearningRoute,
   ApiFileRoute: ApiFileRoute,
   ApiFrameRoute: ApiFrameRoute,
   ApiHlsRoute: ApiHlsRoute,
   ApiMediaRoute: ApiMediaRoute,
+  ClassNinjalearningRoute: ClassNinjalearningRoute,
+  LearnNinjalearningHubRoute: LearnNinjalearningHubRoute,
+  SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute:
+    SchoolpagesDotdevDotninjalearningDashboardSvgNinjaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

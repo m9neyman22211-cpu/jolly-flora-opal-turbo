@@ -1,6 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
-import { createBareServer } from "@tomphttp/bare-server-node";
 import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { scramjetPath } from "@mercuryworkshop/scramjet/path";
 
@@ -45,17 +44,18 @@ function serveRoot(urlPrefix, root, aliases = {}) {
 
 export function ultravioletPlugin() {
   const bareMod = join(process.cwd(), "node_modules", "@mercuryworkshop", "bare-as-module3", "dist");
-  const bare = createBareServer("/bare/", {
-    logErrors: true,
-    connectionLimiter: {
-      maxConnectionsPerIP: 100000,
-      windowDuration: 1,
-      blockDuration: 1,
-    },
-  });
   return {
     name: "ninjaos-scramjet",
-    configureServer(server) {
+    async configureServer(server) {
+      const { createBareServer } = await import("@tomphttp/bare-server-node");
+      const bare = createBareServer("/bare/", {
+        logErrors: true,
+        connectionLimiter: {
+          maxConnectionsPerIP: 100000,
+          windowDuration: 1,
+          blockDuration: 1,
+        },
+      });
       server.middlewares.use((req, res, next) => {
         if (!bare.shouldRoute(req)) {
           next();

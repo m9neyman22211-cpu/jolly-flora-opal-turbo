@@ -53,16 +53,23 @@ function prepareHtml(html: string, pageUrl: URL) {
   next = next.replace(/\starget=(["'])_(?:top|parent)\1/gi, ' target="_self"');
   next = next.replace(/((?:href|src|action|poster)\s*=\s*["'])\/\/([^"']+)/gi, "$1https://$2");
   next = next.replace(/url\(\s*["']?\/\/([^)"']+)/gi, "url(https://$1");
+  const origin = pageUrl.origin;
+  next = next.replace(/((?:href|src|action|poster)\s*=\s*["'])\/(?!\/)/gi, `$1${origin}/`);
+  next = next.replace(/(\ssrcset\s*=\s*["'])([^"']*)/gi, (_match, pre: string, value: string) => {
+    return pre + value.replace(/(^|,\s*)\/(?!\/)/g, `$1${origin}/`);
+  });
+  next = next.replace(/url\(\s*(["']?)\/(?!\/)/gi, `url($1${origin}/`);
   // crossorigin forces a CORS check that these sites never grant to us, so the real CSS/JS never runs.
   next = next.replace(/\s+integrity\s*=\s*(["']).*?\1/gi, "");
   next = next.replace(/\s+crossorigin\s*=\s*(["']).*?\1/gi, "");
   next = next.replace(/\scrossorigin(?=[\s>/])/gi, "");
+  next = next.replace(/<base\b[^>]*>/gi, "");
+  next = next.replace(/<iframe\b[^>]*\bsrc=["']https?:\/\/accounts\.google\.com\/[^"']*["'][^>]*>(?:\s*<\/iframe>)?/gi, "");
 
-  const hasBase = /<base\b/i.test(next);
   const page = JSON.stringify(pageUrl.href);
-  const bridge = `<script>(function(){var PAGE=${page};function abs(u){try{return new URL(u,PAGE).href}catch(e){return ""}}function go(u,extra){var dest=abs(u);if(!dest||!/^https?:/i.test(dest))return;parent.postMessage(Object.assign({source:"ninja-frame",url:dest},extra||{}),"*")}document.addEventListener("click",function(e){var n=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!n)return;var h=n.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||/^javascript:/i.test(h))return;e.preventDefault();e.stopPropagation();go(h)},true);document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;e.preventDefault();e.stopPropagation();var fd=new FormData(f);var method=(f.getAttribute("method")||"get").toLowerCase();var action=f.getAttribute("action")||PAGE;if(method==="post"){go(action,{method:"POST",body:new URLSearchParams(fd).toString()});return}var u=new URL(abs(action));fd.forEach(function(v,k){if(typeof v==="string")u.searchParams.append(k,v)});go(u.href)},true);window.open=function(u){go(String(u||""));return null};try{["assign","replace"].forEach(function(name){var orig=Location.prototype[name];Location.prototype[name]=function(u){var dest=abs(String(u||""));if(dest&&dest!==PAGE){go(dest);return}return orig.apply(this,arguments)}})}catch(e){}})();</script>`;
-  const base = hasBase ? "" : `<base href="${escapeAttr(pageUrl.href)}">`;
-  const head = `${bridge}${base}`;
+  const bridge = `<script>(function(){var PAGE=${page};var SITE=new URL(PAGE).origin;function proxied(raw){try{var base=(document.baseURI&&/^https?:/i.test(document.baseURI))?document.baseURI:PAGE;var absUrl=new URL(raw,base);var siteUrl=null;if(absUrl.origin===SITE)siteUrl=absUrl;else if(location.protocol!=="about:"&&absUrl.origin===location.origin&&absUrl.pathname.indexOf("/api/frame")!==0)siteUrl=new URL(absUrl.pathname+absUrl.search+absUrl.hash,SITE+"/");if(!siteUrl)return null;var root=(location.origin&&location.origin!=="null")?location.origin:"";return root+"/api/frame?u="+encodeURIComponent(siteUrl.href)}catch(e){return null}}var ofetch=window.fetch;window.fetch=function(input,init){try{var raw=typeof input==="string"?input:input instanceof URL?String(input):input.url;var next=proxied(raw);if(next){if(typeof input==="string"||input instanceof URL)return ofetch(next,init);return ofetch(new Request(next,input),init)}}catch(e){}return ofetch(input,init)};var ox=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){var args=[].slice.call(arguments);try{var next=proxied(args[1]);if(next)args[1]=next}catch(e){}return ox.apply(this,args)};function guard(orig){return function(state,title,url){if(arguments.length<3||url==null)return orig.apply(this,arguments);try{var next=new URL(url,document.baseURI||PAGE);if(next.origin!==location.origin)return orig.call(this,state,title)}catch(e){return orig.call(this,state,title)}return orig.apply(this,arguments)}};history.pushState=guard(history.pushState.bind(history));history.replaceState=guard(history.replaceState.bind(history));function abs(u){try{return new URL(u,PAGE).href}catch(e){return ""}}function go(u,extra){var dest=abs(u);if(!dest||!/^https?:/i.test(dest))return;parent.postMessage(Object.assign({source:"ninja-frame",url:dest},extra||{}),"*")}document.addEventListener("click",function(e){var n=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!n)return;var h=n.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||/^javascript:/i.test(h))return;e.preventDefault();e.stopPropagation();go(h)},true);document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;e.preventDefault();e.stopPropagation();var fd=new FormData(f);var method=(f.getAttribute("method")||"get").toLowerCase();var action=f.getAttribute("action")||PAGE;if(method==="post"){go(action,{method:"POST",body:new URLSearchParams(fd).toString()});return}var u=new URL(abs(action));fd.forEach(function(v,k){if(typeof v==="string")u.searchParams.append(k,v)});go(u.href)},true);window.open=function(u){go(String(u||""));return null};try{if(window.navigation){navigation.addEventListener("navigate",function(ev){var dest=ev.destination&&ev.destination.url;if(!dest||ev.destination.sameDocument)return;var next=dest;try{var u=new URL(dest);if(u.origin===location.origin){if(u.pathname.indexOf("/api/frame")===0)return;next=new URL(u.pathname+u.search+u.hash,SITE+"/").href}}catch(e){return}if(next===PAGE)return;if(ev.cancelable)ev.preventDefault();go(next)})}}catch(e){}try{["assign","replace"].forEach(function(name){var orig=Location.prototype[name];Location.prototype[name]=function(u){var dest=abs(String(u||""));if(dest&&dest!==PAGE){go(dest);return}return orig.apply(this,arguments)}})}catch(e){}try{var hrefDesc=Object.getOwnPropertyDescriptor(Location.prototype,"href");if(hrefDesc&&hrefDesc.set&&hrefDesc.configurable){Object.defineProperty(Location.prototype,"href",{configurable:true,enumerable:hrefDesc.enumerable,get:hrefDesc.get,set:function(u){var dest=abs(String(u||""));if(dest&&dest!==PAGE){go(dest);return}return hrefDesc.set.call(this,u)}})}}catch(e){}})();</script>`;
+  const base = `<base href="${escapeAttr(pageUrl.href)}">`;
+  const head = `${base}${bridge}`;
   if (/<head[^>]*>/i.test(next)) {
     return next.replace(/<head[^>]*>/i, (tag) => `${tag}${head}`);
   }
@@ -70,9 +77,10 @@ function prepareHtml(html: string, pageUrl: URL) {
 }
 
 function htmlResponse(body: string, url: string, status = 200, trust = false) {
+  const challenged = /cdn-cgi\/challenge-platform|Just a moment\.\.\./i.test(body);
   const headers: Record<string, string> = {
     "content-type": "text/html; charset=utf-8",
-    "cache-control": "private, max-age=30",
+    "cache-control": challenged || status >= 400 ? "no-store" : "private, max-age=30",
     "x-proxy-url": url,
   };
   if (trust) headers["x-proxy-trust"] = "1";

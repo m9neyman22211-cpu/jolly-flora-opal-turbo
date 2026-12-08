@@ -1,8 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NinjaOS } from "@/components/ninja-os";
+import { SiteHome } from "@/components/site-home";
 
-export const Route = createFileRoute("/")({ component: Home });
-
-function Home() {
-  return <NinjaOS />;
-}
+export const Route = createFileRoute("/")({ component: SiteHome });

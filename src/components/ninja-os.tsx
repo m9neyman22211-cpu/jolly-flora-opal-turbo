@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import {
   MoreVertical,
 } from "lucide-react";
 import { games, type Game } from "@/data/games";
-import { scramjetUrl } from "@/lib/scramjet";
-import { ultravioletUrl } from "@/lib/ultraviolet";
+import sounds from "@/data/sounds.json";
+import { askNinja } from "@/lib/ninja-chat";
 
 const PASSWORD = "ninja932";
 
-type ThemeId = "red" | "purple" | "blue" | "pink";
+type ThemeId = "red" | "purple" | "blue" | "pink" | "halloween" | "christmas";
 type EngineId = "brave" | "ddg" | "google";
-type ViewId = "home" | "games" | "movies" | "ai" | "sound" | "settings" | "frame";
+type ViewId = "home" | "games" | "cloud" | "apps" | "movies" | "music" | "ai" | "sound" | "settings" | "frame";
 type Phase = "lock" | "boot" | "desktop";
-type Brand = "youtube" | "twitch" | "tiktok" | "kick";
+type Brand = "youtube" | "ytmusic" | "twitch" | "tiktok" | "kick" | "twitter" | "snapchat" | "discord" | "instagram";
 type ProxyId = "scramjet" | "ultraviolet" | "corsproxy";
 
 type Cloak = { id: string; name: string; title: string; icon: string };
@@ -23,16 +23,18 @@ type Snap = {
   engine: EngineId;
   proxy: ProxyId;
   bg: string;
+  logo: boolean;
   customCloaks: Cloak[];
 };
 type FrameState = {
   url: string;
   title: string;
   src: string;
-  srcDoc: string;
   direct: boolean;
   status: "opening" | "ready" | "error";
   error: string;
+  body?: string;
+  tick: number;
 };
 
 const PROXIES: { id: ProxyId; label: string }[] = [
@@ -41,13 +43,16 @@ const PROXIES: { id: ProxyId; label: string }[] = [
   { id: "corsproxy", label: "Corsproxy" },
 ];
 
-const SOUND_URL = "https://www.myinstants.com/en/index/us/";
+const CLOUD_URL = "https://passports.govt.hu/launcher.html";
+const MUSIC_URL = "https://evi.wtf/home";
 
-const THEMES: ThemeId[] = ["red", "purple", "blue", "pink"];
+const THEMES: ThemeId[] = ["red", "purple", "blue", "pink", "halloween", "christmas"];
 
-const TAB_LINKS: { id: Exclude<ViewId, "frame" | "home" | "settings">; label: string }[] = [
+const TAB_LINKS: { id: Exclude<ViewId, "frame" | "home" | "settings" | "cloud">; label: string }[] = [
   { id: "games", label: "Games" },
+  { id: "apps", label: "Apps" },
   { id: "movies", label: "Movies" },
+  { id: "music", label: "Music" },
   { id: "ai", label: "AI" },
   { id: "sound", label: "Soundboard" },
 ];
@@ -101,6 +106,54 @@ const BUILTIN_SHORTCUTS: { id: string; name: string; url: string; brand?: Brand;
   },
 ];
 
+const APPS: { id: string; name: string; url: string; brand: Brand; cover?: string }[] = [
+  { id: "youtube", name: "YouTube", url: "https://www.youtube.com/", brand: "youtube" },
+  { id: "ytmusic", name: "YouTube Music", url: "https://music.youtube.com/", brand: "ytmusic", cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCCZ1yNSuZGI7AVLchI9dShTGHuql9w9UUVs6chNVl8Q&s=10" },
+  {
+    id: "tiktok",
+    name: "TikTok",
+    url: "https://www.tiktok.com/",
+    brand: "tiktok",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQg-JWMAX1apzfQmivmnEyvCijkgY0i-fbkVQPn8nDwrg&s=10",
+  },
+  { id: "twitch", name: "Twitch", url: "https://www.twitch.tv/", brand: "twitch" },
+  {
+    id: "twitter",
+    name: "Twitter",
+    url: "https://x.com/",
+    brand: "twitter",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3eXCkOyHIi0AwkNpT2GA1wh5XSvomaJc95JJzd0P23Q&s=10",
+  },
+  {
+    id: "snapchat",
+    name: "Snapchat",
+    url: "https://www.snapchat.com/",
+    brand: "snapchat",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRRa-vjJzgkMexSZOmIehzI43MTupiQ1kkVvgV--Z0jg&s=10",
+  },
+  {
+    id: "discord",
+    name: "Discord",
+    url: "https://discord.com/app",
+    brand: "discord",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZD-G7Vj8hF7IEsoJtRQgamcK-sMStrjPGWIpXiZbCtg&s=10",
+  },
+  {
+    id: "kick",
+    name: "Kick",
+    url: "https://kick.com/",
+    brand: "kick",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1sIlISmU7P7ilWSkOShOwoiQgYAE_jb2D5jZHOlZuQA&s=10",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    url: "https://www.instagram.com/",
+    brand: "instagram",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkhK7A73evqNAziR8gEzVVz3BrqtX9dvJ5ibUb2uNJxw&s=10",
+  },
+];
+
 type CatalogFilter = "all" | "featured" | "ports" | "flash" | "emulators" | "rhythm" | "tools";
 
 const FILTERS: { id: CatalogFilter; label: string }[] = [
@@ -116,10 +169,12 @@ const FILTERS: { id: CatalogFilter; label: string }[] = [
 const EMULATORS = new Set(["emulator", "nds", "n64", "psx", "gba", "nes", "gb", "genesis", "PS1", "snes", "Arcade", "dos"]);
 
 const THEME_LABEL: Record<ThemeId, string> = {
-  red: "Red (Default)",
+  red: "Ninja (Default)",
   purple: "Purple",
   blue: "Blue",
   pink: "Pink",
+  halloween: "Fall",
+  christmas: "Xmas",
 };
 
 function matchesFilter(game: Game, filter: CatalogFilter) {
@@ -132,10 +187,12 @@ function matchesFilter(game: Game, filter: CatalogFilter) {
   return game.tags.some((tag) => EMULATORS.has(tag));
 }
 
-const TABS: { id: Exclude<ViewId, "frame">; label: string }[] = [
+const TABS: { id: Exclude<ViewId, "frame" | "cloud">; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "games", label: "Games" },
+  { id: "apps", label: "Apps" },
   { id: "movies", label: "Movies" },
+  { id: "music", label: "Music" },
   { id: "ai", label: "AI" },
   { id: "sound", label: "Soundboard" },
   { id: "settings", label: "Settings" },
@@ -220,6 +277,7 @@ function loadsDirect(url: string) {
   if (host === "cdn.jsdelivr.net" || host.endsWith(".jsdelivr.net")) return false;
   if (host === "chatex.ai" || host.endsWith(".chatex.ai")) return true;
   if (host === "catflix.mov" || host.endsWith(".catflix.mov")) return true;
+  // Niche cloud games launch through their own page, which has to stay on that host.
   return false;
 }
 
@@ -267,6 +325,7 @@ function sameSnap(a: Snap, b: Snap) {
     a.engine === b.engine &&
     a.proxy === b.proxy &&
     a.bg === b.bg &&
+    a.logo === b.logo &&
     JSON.stringify(a.customCloaks) === JSON.stringify(b.customCloaks)
   );
 }
@@ -278,6 +337,7 @@ function writeSnap(snap: Snap) {
     localStorage.setItem("ninjaos-engine", snap.engine);
     localStorage.setItem("ninjaos-proxy", snap.proxy);
     localStorage.setItem("ninjaos-bg", snap.bg);
+    localStorage.setItem("ninjaos-logo", snap.logo ? "1" : "0");
     localStorage.setItem("ninjaos-custom-cloaks", JSON.stringify(snap.customCloaks));
   } catch {
     /* storage can be blocked; the session still works */
@@ -291,6 +351,15 @@ function BrandMark({ brand }: { brand: Brand }) {
         <rect width="64" height="64" rx="16" fill="#ffffff" />
         <rect x="10" y="18" width="44" height="28" rx="8" fill="#ff0033" />
         <polygon points="28,24 28,40 42,32" fill="#ffffff" />
+      </svg>
+    );
+  }
+  if (brand === "ytmusic") {
+    return (
+      <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#ff0033" />
+        <circle cx="26" cy="40" r="6" fill="#fff" />
+        <path d="M32 40V20l16-4v8l-16 4" fill="#fff" />
       </svg>
     );
   }
@@ -314,10 +383,51 @@ function BrandMark({ brand }: { brand: Brand }) {
       </svg>
     );
   }
+  if (brand === "kick") {
+    return (
+      <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#111111" />
+        <path fill="#53fc18" d="M16 16h10v32H16zm10 0h8l14 16-14 16h-8l14-16z" />
+      </svg>
+    );
+  }
+  if (brand === "twitter") {
+    return (
+      <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#111111" />
+        <path fill="#ffffff" d="M18 18h6.2l7.2 9.4L39.2 18H46L35.4 31.2 47 46h-6.2l-8-10.4L24.2 46H17l11.2-14.6z" />
+      </svg>
+    );
+  }
+  if (brand === "snapchat") {
+    return (
+      <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#fffc00" />
+        <path fill="#111111" d="M32 14c6 0 8 4.2 8 8.2 0 2.2.4 3.4 1.4 4.4 1.6 1.4 3.6.8 3.6 2.6 0 1.4-1.6 2-2.8 2.2.2 1.6-.2 2.6-1.6 3.2-1 .4-1.4 1.2-.8 2.4 1.2 2.4-.4 3.6-2.4 3.6-1.2 0-1.8.8-2.2 1.8-.6 1.6-2 2.6-3.2 2.6s-2.6-1-3.2-2.6c-.4-1-1-1.8-2.2-1.8-2 0-3.6-1.2-2.4-3.6.6-1.2.2-2-.8-2.4-1.4-.6-1.8-1.6-1.6-3.2-1.2-.2-2.8-.8-2.8-2.2 0-1.8 2-1.2 3.6-2.6 1-1 1.4-2.2 1.4-4.4C24 18.2 26 14 32 14z" />
+      </svg>
+    );
+  }
+  if (brand === "discord") {
+    return (
+      <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#5865f2" />
+        <path fill="#ffffff" d="M41.6 22.4A18 18 0 0 0 37 20l-.6 1.2a16 16 0 0 1 4 1.6 22 22 0 0 0-16.8 0 16 16 0 0 1 4-1.6L27 20a18 18 0 0 0-4.6 2.4C18.2 27.6 17 33 17.4 38.2A18 18 0 0 0 24 42l1.2-2a12 12 0 0 1-1.8-1c3.4 1.6 7.2 1.6 10.6 0a12 12 0 0 1-1.8 1l1.2 2a18 18 0 0 0 6.6-3.8c.6-5.2-.4-10.4-2.4-15zM28.2 35.2c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.6 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z" />
+      </svg>
+    );
+  }
   return (
     <svg className="mark" viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#111111" />
-      <path fill="#53fc18" d="M16 16h10v32H16zm10 0h8l14 16-14 16h-8l14-16z" />
+      <defs>
+        <linearGradient id="ig" x1="0" y1="64" x2="64" y2="0">
+          <stop offset="0" stopColor="#f9ce34" />
+          <stop offset="0.5" stopColor="#ee2a7b" />
+          <stop offset="1" stopColor="#6228d7" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="16" fill="url(#ig)" />
+      <rect x="20" y="20" width="24" height="24" rx="7" fill="none" stroke="#fff" strokeWidth="3" />
+      <circle cx="32" cy="32" r="6" fill="none" stroke="#fff" strokeWidth="3" />
+      <circle cx="40.5" cy="23.5" r="1.8" fill="#fff" />
     </svg>
   );
 }
@@ -391,6 +501,377 @@ function GameCard({
   );
 }
 
+function Starfield() {
+  return (
+    <div className="starfield">
+      <div className="twinkles">
+        {Array.from({ length: 22 }, (_, index) => (
+          <i
+            key={index}
+            style={{
+              left: `${(index * 41) % 100}%`,
+              top: `${(index * 29) % 86}%`,
+              animationDelay: `${(index % 8) * 0.35}s`,
+            }}
+          />
+        ))}
+      </div>
+      {Array.from({ length: 12 }, (_, index) => (
+        <b
+          key={index}
+          style={{
+            left: `${3 + ((index * 8) % 94)}%`,
+            animationDelay: `${(index * 0.47) % 4.2}s`,
+            animationDuration: `${2.6 + (index % 5) * 0.45}s`,
+            height: `${54 + (index % 4) * 18}px`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Jack({ className, plain }: { className: string; plain?: boolean }) {
+  return (
+    <svg className={className} viewBox="0 0 80 96">
+      <path d="M37 14c2-10 12-9 12 1-4 2-8 2-12-1z" fill="#15803d" />
+      <ellipse cx="40" cy="56" rx="30" ry="32" fill="#ea580c" />
+      <ellipse cx="26" cy="56" rx="13" ry="29" fill="#fb923c" />
+      <ellipse cx="54" cy="56" rx="13" ry="29" fill="#c2410c" />
+      <path d="M40 30c1 10 1 22 0 32" stroke="#9a3412" strokeWidth="2" fill="none" opacity="0.55" />
+      {!plain && (
+        <>
+          <path d="M20 46l12 9-11 4z" fill="#1c0a02" />
+          <path d="M60 46L48 55l11 4z" fill="#1c0a02" />
+          <path d="M26 70c5 8 23 8 28 0-5 4-9 5-14 5s-9-1-14-5z" fill="#1c0a02" />
+          <circle cx="24" cy="50" r="2.2" fill="#ffedd5" />
+          <circle cx="56" cy="50" r="2.2" fill="#ffedd5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function HauntedHouse() {
+  return (
+    <svg className="house" viewBox="0 0 300 210">
+      <path d="M18 210V108l46-6V58L150 12l86 46v44l48 6V210Z" fill="#120a16" />
+      <path d="M64 58 150 16l86 42" fill="#1a1020" />
+      <rect className="win" x="132" y="78" width="34" height="42" rx="2" fill="#f97316" />
+      <rect className="win delay" x="88" y="100" width="24" height="28" fill="#fb923c" />
+      <rect className="win" x="188" y="100" width="24" height="28" fill="#fdba74" />
+      <path d="M128 210V156h44v54" fill="#07040a" />
+      <path d="M248 72V36" stroke="#6b7280" strokeWidth="3" />
+      <circle cx="248" cy="30" r="5" fill="#f8fafc" opacity="0.8" />
+      <path d="M8 210c18-28 8-52-6-70" stroke="#1f2937" strokeWidth="5" fill="none" />
+    </svg>
+  );
+}
+
+const FLAKES = [
+  { x: "22%", y: "78%", dx: "-36px", dy: "42px", d: "0s", s: "7px", dur: "1.5s" },
+  { x: "38%", y: "84%", dx: "-18px", dy: "48px", d: "-0.4s", s: "5px", dur: "1.7s" },
+  { x: "54%", y: "80%", dx: "10px", dy: "46px", d: "-0.9s", s: "6px", dur: "1.4s" },
+  { x: "70%", y: "76%", dx: "28px", dy: "40px", d: "-0.2s", s: "4px", dur: "1.8s" },
+  { x: "84%", y: "70%", dx: "40px", dy: "28px", d: "-1.1s", s: "6px", dur: "1.6s" },
+  { x: "14%", y: "62%", dx: "-44px", dy: "18px", d: "-0.6s", s: "5px", dur: "1.9s" },
+  { x: "46%", y: "68%", dx: "-8px", dy: "34px", d: "-1.3s", s: "8px", dur: "1.5s" },
+  { x: "62%", y: "88%", dx: "16px", dy: "52px", d: "-0.7s", s: "5px", dur: "1.3s" },
+  { x: "30%", y: "90%", dx: "-24px", dy: "36px", d: "-1.5s", s: "4px", dur: "1.6s" },
+  { x: "76%", y: "86%", dx: "22px", dy: "44px", d: "-0.3s", s: "7px", dur: "1.8s" },
+  { x: "50%", y: "58%", dx: "-30px", dy: "22px", d: "-1.0s", s: "4px", dur: "2s" },
+  { x: "90%", y: "82%", dx: "34px", dy: "30px", d: "-1.6s", s: "5px", dur: "1.4s" },
+];
+
+function SleighRide() {
+  return (
+    <div className="sleigh">
+      <div className="sleigh-bob">
+        <img className="sleigh-art" src="/santa-sleigh.png" alt="" />
+        <img className="santa-hand" src="/santa-hand.png" alt="" />
+        <span className="flakes">
+          {FLAKES.map((flake, index) => (
+            <i
+              key={index}
+              style={{
+                "--x": flake.x,
+                "--y": flake.y,
+                "--dx": flake.dx,
+                "--dy": flake.dy,
+                "--d": flake.d,
+                "--s": flake.s,
+                "--dur": flake.dur,
+              } as CSSProperties}
+            />
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const BULB_COLORS = ["#e11d48", "#16a34a", "#eab308", "#2563eb", "#f97316", "#dc2626", "#22c55e", "#38bdf8", "#facc15"];
+
+function XmasLights() {
+  return (
+    <span className="xmas-lights" aria-hidden="true">
+      <svg className="xmas-wire" viewBox="0 0 600 88" preserveAspectRatio="none">
+        <path d="M6 18 C 36 32, 70 4, 112 18 S 180 34, 230 14 S 300 2, 360 18 S 440 36, 500 14 S 555 6, 594 20" />
+        <path d="M6 70 C 40 56, 84 86, 136 70 S 210 52, 270 74 S 350 92, 420 70 S 500 50, 594 74" />
+      </svg>
+      <span className="lights top">
+        {BULB_COLORS.map((color, index) => (
+          <i key={`t-${index}`} style={{ "--c": color } as CSSProperties} />
+        ))}
+      </span>
+      <span className="lights bot">
+        {BULB_COLORS.map((color, index) => (
+          <i key={`b-${index}`} style={{ "--c": color } as CSSProperties} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function Scene({ theme, off }: { theme: ThemeId; off: boolean }) {
+  if (off) return null;
+  const kind = theme === "halloween" ? "halloween" : theme === "christmas" ? "christmas" : "stars";
+  return (
+    <div className={`scene scene-${kind}`} aria-hidden="true">
+      {kind === "stars" && <Starfield />}
+      {kind === "halloween" && (
+        <>
+          <i className="bat b1" />
+          <i className="bat b2" />
+          <HauntedHouse />
+          <Jack className="lantern l1" />
+          <Jack className="lantern l2" plain />
+          <Jack className="lantern l3" />
+          <Jack className="lantern l4" plain />
+        </>
+      )}
+      {kind === "christmas" && (
+        <>
+          <div className="snow">
+            {Array.from({ length: 16 }, (_, index) => (
+              <i
+                key={index}
+                style={{
+                  left: `${(index * 6.2) % 100}%`,
+                  animationDelay: `${(index % 8) * 0.6}s`,
+                  animationDuration: `${7 + (index % 5)}s`,
+                }}
+              />
+            ))}
+          </div>
+          <SleighRide />
+        </>
+      )}
+    </div>
+  );
+}
+
+function NinjaChat() {
+  const [model, setModel] = useState<"grok" | "chatgpt" | "claude">("grok");
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text || busy) return;
+    const next = [...messages, { role: "user" as const, content: text }];
+    setMessages(next);
+    setDraft("");
+    setBusy(true);
+    setError("");
+    try {
+      const reply = await askNinja({ data: { model, messages: next } });
+      if (!reply.ok) {
+        setError(reply.error);
+        return;
+      }
+      setMessages((list) => [...list, { role: "assistant", content: reply.text }]);
+    } catch {
+      setError("AI didn't answer.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="chat">
+      <div className="subbar">
+        <h2>AI</h2>
+        <label className="model-pick">
+          Models
+          <select
+            aria-label="Models"
+            value={model}
+            onChange={(event) => setModel(event.target.value as "grok" | "chatgpt" | "claude")}
+          >
+            <option value="grok">Grok</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+          </select>
+        </label>
+      </div>
+      <div className="chat-log">
+        {messages.map((message, index) => (
+          <p key={index} className={message.role === "user" ? "bubble me" : "bubble"}>
+            {message.content}
+          </p>
+        ))}
+        {busy && <p className="bubble">Thinking…</p>}
+        {error && <p className="error">{error}</p>}
+      </div>
+      <form className="chat-form" onSubmit={send}>
+        <input
+          className="field"
+          value={draft}
+          placeholder="Message"
+          onChange={(event) => setDraft(event.target.value)}
+          aria-label="Message"
+        />
+        <button className="primary" type="submit" disabled={busy || !draft.trim()}>
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function ProxiedFrame({
+  url,
+  title,
+  body,
+  frameRef,
+}: {
+  url: string;
+  title: string;
+  body?: string;
+  frameRef?: { current: HTMLIFrameElement | null };
+}) {
+  const localRef = useRef<HTMLIFrameElement>(null);
+  const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
+  const ref = frameRef ?? localRef;
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let dead = false;
+    const ctrl = new AbortController();
+    setPhase("opening");
+    fetch(`/api/frame?u=${encodeURIComponent(url)}`, {
+      signal: ctrl.signal,
+      method: body ? "POST" : "GET",
+      headers: body ? { "content-type": "application/x-www-form-urlencoded" } : undefined,
+      body,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Couldn't open this site.");
+        const html = await res.text();
+        if (dead) return;
+        const doc = node.contentDocument;
+        if (!doc) throw new Error("Couldn't open this site.");
+        doc.open();
+        doc.write(html);
+        doc.close();
+        if (!dead) setPhase("ready");
+      })
+      .catch((error: unknown) => {
+        if (dead || (error instanceof DOMException && error.name === "AbortError")) return;
+        if (!dead) setPhase("error");
+      });
+    return () => {
+      dead = true;
+      ctrl.abort();
+    };
+  }, [url, body, ref]);
+
+  return (
+    <>
+      {phase === "opening" && <p className="stage-msg overlay">Opening…</p>}
+      {phase === "error" && <p className="stage-msg overlay">Couldn't open this site.</p>}
+      <iframe
+        ref={ref}
+        title={title}
+        src="about:blank"
+        style={{ visibility: phase === "ready" ? "visible" : "hidden" }}
+        allow="fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write"
+        allowFullScreen
+      />
+    </>
+  );
+}
+
+function NinjaBoard() {
+  const [query, setQuery] = useState("");
+  const [playing, setPlaying] = useState("");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return sounds;
+    return sounds.filter((sound) => sound.name.toLowerCase().includes(q));
+  }, [query]);
+
+  function play(file: string) {
+    if (!audioRef.current) audioRef.current = new Audio();
+    const audio = audioRef.current;
+    if (playing === file) {
+      audio.pause();
+      setPlaying("");
+      return;
+    }
+    audio.src = `/sounds/${file}`;
+    audio.currentTime = 0;
+    void audio.play();
+    setPlaying(file);
+    audio.onended = () => setPlaying("");
+  }
+
+  return (
+    <div className="board">
+      <div className="subbar">
+        <h2>Ninja Board</h2>
+      </div>
+      <div className="board-tools">
+        <input
+          className="field"
+          aria-label="Search sounds"
+          placeholder="Search sounds"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <div className="board-grid">
+        {list.length === 0 && <p className="muted">No sounds match that.</p>}
+        {list.map((sound) => (
+          <button
+            key={sound.file}
+            type="button"
+            className={playing === sound.file ? "sound-btn on" : "sound-btn"}
+            onClick={() => play(sound.file)}
+          >
+            {sound.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CloudSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button className={on ? "cloud-switch on" : "cloud-switch"} type="button" aria-pressed={on} onClick={onToggle}>
+      Cloud
+      <i />
+    </button>
+  );
+}
+
 export function NinjaOS() {
   const [phase, setPhase] = useState<Phase>("lock");
   const [password, setPassword] = useState("");
@@ -402,6 +883,7 @@ export function NinjaOS() {
   const [proxy, setProxy] = useState<ProxyId>("scramjet");
   const [cloak, setCloak] = useState("none");
   const [bg, setBg] = useState("");
+  const [logoOn, setLogoOn] = useState(true);
   const [customCloaks, setCustomCloaks] = useState<Cloak[]>([]);
   const [cloakDraft, setCloakDraft] = useState("");
   const [cloakError, setCloakError] = useState("");
@@ -427,21 +909,14 @@ export function NinjaOS() {
   const [shortcutLink, setShortcutLink] = useState("");
   const [shortcutTab, setShortcutTab] = useState<(typeof TAB_LINKS)[number]["id"]>("games");
   const [shortcutError, setShortcutError] = useState("");
-  const [soundSrc, setSoundSrc] = useState("");
-  const [soundError, setSoundError] = useState("");
-  const [soundNonce, setSoundNonce] = useState(0);
-  const [sourceOpen, setSourceOpen] = useState(false);
-  const [sourceText, setSourceText] = useState("");
-  const [sourceStatus, setSourceStatus] = useState("");
   const frameRef = useRef<HTMLIFrameElement>(null);
   const moviesRef = useRef<HTMLIFrameElement>(null);
-  const aiRef = useRef<HTMLIFrameElement>(null);
   const openSeq = useRef(0);
   const openRef = useRef<
     (url: string, title: string, from?: ViewId, body?: string) => Promise<void>
   >(async () => {});
 
-  const snap = (): Snap => ({ theme, cloak, engine, proxy, bg, customCloaks });
+  const snap = (): Snap => ({ theme, cloak, engine, proxy, bg, logo: logoOn, customCloaks });
 
   useEffect(() => {
     const storedTheme = readString("ninjaos-theme", "red");
@@ -449,6 +924,7 @@ export function NinjaOS() {
     const storedProxy = readString("ninjaos-proxy", "scramjet");
     const storedCloak = readString("ninjaos-cloak", "none");
     const storedBg = readString("ninjaos-bg", "");
+    const storedLogo = readString("ninjaos-logo", "1");
     const storedCloaks = readJson("ninjaos-custom-cloaks");
     const storedShortcuts = readJson("ninjaos-shortcuts");
     const storedHidden = readJson("ninjaos-hidden-shortcuts");
@@ -458,6 +934,7 @@ export function NinjaOS() {
     if (isProxy(storedProxy)) setProxy(storedProxy);
     setCloak(storedCloak);
     setBg(storedBg);
+    setLogoOn(storedLogo !== "0");
     setCustomCloaks(nextCloaks);
     if (Array.isArray(storedShortcuts)) setShortcuts(storedShortcuts.filter(isShortcut));
     if (Array.isArray(storedHidden)) {
@@ -555,6 +1032,7 @@ export function NinjaOS() {
       setEngine(baseline.engine);
       setProxy(baseline.proxy);
       setBg(baseline.bg);
+      setLogoOn(baseline.logo);
       setCustomCloaks(baseline.customCloaks);
     }
     setCloakDraft("");
@@ -566,12 +1044,14 @@ export function NinjaOS() {
     const storedEngine = readString("ninjaos-engine", "brave");
     const storedProxy = readString("ninjaos-proxy", "scramjet");
     const storedBg = readString("ninjaos-bg", "");
+    const storedLogo = readString("ninjaos-logo", "1");
     const storedCloaks = readJson("ninjaos-custom-cloaks");
     const nextCloaks = Array.isArray(storedCloaks) ? storedCloaks.filter(isCloak) : [];
     if (isTheme(storedTheme)) setTheme(storedTheme);
     if (isEngine(storedEngine)) setEngine(storedEngine);
     if (isProxy(storedProxy)) setProxy(storedProxy);
     setBg(storedBg);
+    setLogoOn(storedLogo !== "0");
     setCustomCloaks(nextCloaks);
     setCloak("classroom");
     try {
@@ -589,38 +1069,17 @@ export function NinjaOS() {
     setView("home");
   }
 
-  async function proxySrc(url: string, which: ProxyId = proxy) {
-    const frameUrl = `/api/frame?u=${encodeURIComponent(url)}`;
-    if (needsHtmlProxy(url)) return frameUrl;
-    try {
-      if (which === "corsproxy") return frameUrl;
-      if (which === "ultraviolet") return await ultravioletUrl(url);
-      return await scramjetUrl(url);
-    } catch {
-      return frameUrl;
-    }
-  }
-
-  async function openTarget(url: string, title: string, from?: ViewId) {
+  async function openTarget(url: string, title: string, from?: ViewId, body?: string) {
     if (from && from !== "frame" && from !== "settings") setReturnView(from);
     const seq = ++openSeq.current;
     const direct = loadsDirect(url);
     setUrlDraft(url);
     setView("frame");
     if (direct) {
-      setFrame({ url, title, src: url, srcDoc: "", direct: true, status: "ready", error: "" });
+      setFrame({ url, title, src: url, direct: true, status: "ready", error: "", tick: seq });
       return;
     }
-    setFrame({ url, title, src: "", srcDoc: "", direct: true, status: "opening", error: "" });
-    try {
-      const src = await proxySrc(url);
-      if (seq !== openSeq.current) return;
-      setFrame({ url, title, src, srcDoc: "", direct: true, status: "ready", error: "" });
-    } catch (error) {
-      if (seq !== openSeq.current) return;
-      const message = error instanceof Error ? error.message : "The page didn't load.";
-      setFrame({ url, title, src: "", srcDoc: "", direct: true, status: "error", error: message });
-    }
+    setFrame({ url, title, src: "", direct: false, status: "ready", error: "", body, tick: seq });
   }
   openRef.current = openTarget;
 
@@ -669,18 +1128,6 @@ export function NinjaOS() {
     setShortcutError("");
     setAddOpen(false);
   }
-
-  useEffect(() => {
-    if (view !== "sound") return;
-    let cancel = false;
-    setSoundError("");
-    setSoundSrc("");
-    const src = `/api/frame?u=${encodeURIComponent(SOUND_URL)}`;
-    if (!cancel) setSoundSrc(src);
-    return () => {
-      cancel = true;
-    };
-  }, [view, soundNonce]);
 
   function onSearch(event: FormEvent) {
     event.preventDefault();
@@ -738,30 +1185,6 @@ export function NinjaOS() {
     void node.requestFullscreen();
   }
 
-  async function openSource() {
-    setSourceOpen(true);
-    setSourceStatus("Loading…");
-    setSourceText("");
-    try {
-      const response = await fetch("/ninjaos-source.html");
-      if (!response.ok) throw new Error("Source didn't load.");
-      const text = await response.text();
-      setSourceText(text);
-      setSourceStatus("");
-    } catch (error) {
-      setSourceStatus(error instanceof Error ? error.message : "Source didn't load.");
-    }
-  }
-
-  async function copySource() {
-    try {
-      await navigator.clipboard.writeText(sourceText);
-      setSourceStatus("Copied.");
-    } catch {
-      setSourceStatus("Select the box and copy it yourself.");
-    }
-  }
-
   function openAboutBlank() {
     const popup = window.open("about:blank");
     if (!popup) return;
@@ -783,11 +1206,12 @@ export function NinjaOS() {
   }
 
   const visibleBuiltins = BUILTIN_SHORTCUTS.filter((item) => !hidden.includes(item.id));
-  const activeTab = view === "frame" ? returnView : view;
+  const activeTab = view === "frame" ? returnView : view === "cloud" ? "games" : view;
 
   if (phase === "lock") {
     return (
-      <div className="os screen lock" data-theme={theme}>
+      <div className="os screen lock" data-theme={theme} data-logo={logoOn ? "on" : "off"}>
+        <Scene theme={theme} off={!!wallpaper} />
         <form
           className={attempts ? "lock-card shake" : "lock-card"}
           key={attempts}
@@ -832,7 +1256,8 @@ export function NinjaOS() {
 
   if (phase === "boot") {
     return (
-      <div className="os screen boot" data-theme={theme}>
+      <div className="os screen boot" data-theme={theme} data-logo={logoOn ? "on" : "off"}>
+        <Scene theme={theme} off={!!wallpaper} />
         <div className="boot-card">
           <h1>NinjaOS</h1>
           <p className="muted">Starting</p>
@@ -848,8 +1273,10 @@ export function NinjaOS() {
     <div
       className="os"
       data-theme={theme}
+      data-logo={logoOn ? "on" : "off"}
       style={wallpaper ? { backgroundImage: `url("${wallpaper}")` } : undefined}
     >
+      <Scene theme={theme} off={!!wallpaper} />
       <header className="topbar">
         <h1 className="brand logo">
           ninja<span>os</span>
@@ -866,21 +1293,19 @@ export function NinjaOS() {
             </button>
           ))}
         </nav>
-        <button className="panic" type="button" onClick={() => void openSource()}>
-          Source
-        </button>
         <button className="panic" type="button" onClick={panic}>
           Panic
         </button>
       </header>
 
-      <main key={view} className={view === "movies" || view === "ai" || view === "sound" || view === "frame" ? "view fill" : "view"}>
+      <main key={view} className={view === "movies" || view === "music" || view === "ai" || view === "sound" || view === "cloud" || view === "frame" ? "view fill" : "view"}>
         {view === "home" && (
           <div className="home">
             <h2 className="home-logo logo">
               ninja<span>os</span>
             </h2>
-            <form className="search" onSubmit={onSearch}>
+            <form className={theme === "christmas" ? "search lit" : "search"} onSubmit={onSearch}>
+              {theme === "christmas" && <XmasLights />}
               <input
                 aria-label="Search the web"
                 placeholder={`Search ${ENGINES[engine].label} or type a URL...`}
@@ -953,6 +1378,7 @@ export function NinjaOS() {
                   onChange={(event) => setGameQuery(event.target.value)}
                 />
                 <span className="sort">Name</span>
+                <CloudSwitch on={false} onToggle={() => go("cloud")} />
               </div>
             </div>
             <div className="filters" role="tablist" aria-label="Game filters">
@@ -1008,6 +1434,42 @@ export function NinjaOS() {
           </div>
         )}
 
+        {view === "cloud" && (
+          <div className="embed">
+            <div className="subbar">
+              <div>
+                <h2>Cloud</h2>
+                <p>Niche cloud games</p>
+              </div>
+              <CloudSwitch on onToggle={() => go("games")} />
+            </div>
+            <div className="stage">
+              <iframe src={CLOUD_URL} title="Cloud games" allow="fullscreen; autoplay; encrypted-media; pointer-lock" allowFullScreen />
+            </div>
+          </div>
+        )}
+
+        {view === "apps" && (
+          <div className="games-wrap">
+            <div className="games-head">
+              <div>
+                <h2>Apps</h2>
+                <p className="count">{APPS.length} apps</p>
+              </div>
+            </div>
+            <div className="apps">
+              {APPS.map((app) => (
+                <button className="app" key={app.id} type="button" onClick={() => void openTarget(app.url, app.name, "apps")}>
+                  <div className="tile">
+                    {app.cover ? <img src={app.cover} alt="" /> : <BrandMark brand={app.brand} />}
+                  </div>
+                  <p>{app.name}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {view === "movies" && (
           <div className="embed">
             <div className="subbar">
@@ -1037,51 +1499,23 @@ export function NinjaOS() {
           </div>
         )}
 
-        {view === "ai" && (
+        {view === "music" && (
           <div className="embed">
             <div className="subbar">
               <div>
-                <h2>AI</h2>
-                <p>Chatex</p>
+                <h2>Music</h2>
+                <p>Evi</p>
               </div>
             </div>
             <div className="stage">
-              <iframe
-                ref={aiRef}
-                src="https://chat.chatex.ai/"
-                title="AI"
-                allow="fullscreen; autoplay; encrypted-media; clipboard-write"
-                allowFullScreen
-              />
+              <ProxiedFrame url={MUSIC_URL} title="Music" />
             </div>
           </div>
         )}
 
-        {view === "sound" && (
-          <div className="embed">
-            <div className="subbar">
-              <div>
-                <h2>Soundboard</h2>
-                <p>MyInstants</p>
-              </div>
-              <button className="reload" type="button" onClick={() => setSoundNonce((n) => n + 1)}>
-                Reload
-              </button>
-            </div>
-            <div className="stage">
-              {soundError ? (
-                <p className="error stage-error">{soundError}</p>
-              ) : (
-                <iframe
-                  src={soundSrc || "about:blank"}
-                  title="Soundboard"
-                  allow="fullscreen; autoplay; encrypted-media"
-                  allowFullScreen
-                />
-              )}
-            </div>
-          </div>
-        )}
+        {view === "ai" && <NinjaChat />}
+
+        {view === "sound" && <NinjaBoard />}
 
         {view === "settings" && (
           <div className="settings-wrap">
@@ -1101,6 +1535,18 @@ export function NinjaOS() {
                     {THEME_LABEL[tone]}
                   </button>
                 ))}
+              </div>
+            </section>
+
+            <section className="panel">
+              <p className="kicker">Logo</p>
+              <div className="opt-list">
+                <button type="button" className={logoOn ? "opt on" : "opt"} onClick={() => setLogoOn(true)}>
+                  Animated
+                </button>
+                <button type="button" className={!logoOn ? "opt on" : "opt"} onClick={() => setLogoOn(false)}>
+                  Still
+                </button>
               </div>
             </section>
 
@@ -1233,24 +1679,26 @@ export function NinjaOS() {
               <button className="text-btn" type="button" onClick={() => go(returnView)}>
                 Back
               </button>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const next = toUrl(urlDraft) ?? urlDraft.trim();
-                  if (!next) return;
-                  void openTarget(next, next);
-                }}
-              >
-                <input
-                  aria-label="Address"
-                  value={urlDraft}
-                  spellCheck={false}
-                  onChange={(event) => setUrlDraft(event.target.value)}
-                />
-                <button className="text-btn" type="submit">
-                  Go
-                </button>
-              </form>
+              {returnView !== "games" && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const next = toUrl(urlDraft) ?? urlDraft.trim();
+                    if (!next) return;
+                    void openTarget(next, next);
+                  }}
+                >
+                  <input
+                    aria-label="Address"
+                    value={urlDraft}
+                    spellCheck={false}
+                    onChange={(event) => setUrlDraft(event.target.value)}
+                  />
+                  <button className="text-btn" type="submit">
+                    Go
+                  </button>
+                </form>
+              )}
               <button className="text-btn" type="button" disabled={frame.status !== "ready"} onClick={() => full(frameRef.current)}>
                 Full
               </button>
@@ -1269,14 +1717,12 @@ export function NinjaOS() {
                 />
               )}
               {frame.status === "ready" && !frame.direct && (
-                <iframe
-                  key={frame.url}
-                  ref={frameRef}
-                  srcDoc={frame.srcDoc}
+                <ProxiedFrame
+                  key={frame.tick}
+                  url={frame.url}
+                  body={frame.body}
                   title={frame.title}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals"
-                  allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
+                  frameRef={frameRef}
                 />
               )}
             </div>
@@ -1366,25 +1812,6 @@ export function NinjaOS() {
           </button>
         </div>
       </Dialog>
-
-      {sourceOpen && (
-        <div className="modal-root">
-          <div className="modal-card source-card" role="dialog" aria-modal="true" aria-labelledby="source-title">
-            <h2 id="source-title">HTML source</h2>
-            <p className="muted">Starts with <!DOCTYPE html>. Select all and copy.</p>
-            <textarea className="source-box" readOnly value={sourceText} spellCheck={false} />
-            <p className="error">{sourceStatus}</p>
-            <div className="modal-actions">
-              <button className="primary" type="button" onClick={() => void copySource()} disabled={!sourceText}>
-                Copy
-              </button>
-              <button className="ghost" type="button" onClick={() => setSourceOpen(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {menu && (
         <>
